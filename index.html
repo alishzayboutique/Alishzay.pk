@@ -2431,8 +2431,8 @@
                 description: "A graceful winter outfit crafted from comfortable fabric with a refined design, perfect for everyday elegance and seasonal gatherings.",
                 specifications: {
                     shirt: { colour: "Golden Brown", fabric: "Raw Silk" },
-                    trouser: { colour: "Golden Brown", fabric: "Raw Silk" }
-                    shawl: { colour: "Multiple Colors", }
+                    trouser: { colour: "Golden Brown", fabric: "Raw Silk" },
+                    shawl: { colour: "Multiple Colors" }
                 },
                 angles: [
                     "dress7goldenbrown-blackishgrey.jpeg",
@@ -2456,12 +2456,12 @@
                         name: "Dark Blue",
                         hex: "#00008B",
                         angles: ["dress7goldenbrown-darkblue.jpeg"]
-                    }
+                    },
                     {
                         name: "Magenta",
                         hex: "#FF00FF",
                         angles: ["dress7goldenbrown-magenta.jpeg"]
-                    }
+                    },
                     {
                         name: "Zinc",
                         hex: "#92898A",
@@ -2482,9 +2482,9 @@
                 },
                 angles: [
                     "dress8ashwhitefront.jpeg",
-                    "dress8ashwhiteback.jpeg"
-                    "dress8sunflowerfront.jpeg
-                    "dress8sunflowerback.jpeg
+                    "dress8ashwhiteback.jpeg",
+                    "dress8sunflowerfront.jpeg",
+                    "dress8sunflowerback.jpeg"
                 ],
                 colors: [
                     {
@@ -3140,8 +3140,15 @@
         // --- Collection Banner Navigation ---
         // Sets dynamic title based on the banner clicked, filters outfits,
         // and creates a browser-history entry for that collection.
-        function openCollection(collectionName, bannerTitle, button) {
+        // Expose this handler on window because the banner buttons use inline onclick.
+        // Render the product cards before filtering so navigation also works on first click.
+        window.openCollection = function openCollection(collectionName, bannerTitle, button) {
             if (button) button.blur();
+
+            const grid = document.getElementById('product-grid');
+            if (grid && !grid.querySelector('.item-card')) {
+                renderProducts();
+            }
 
             showPage('pret');
             filterCategory(collectionName, bannerTitle);
@@ -3153,7 +3160,7 @@
                     '#' + encodeURIComponent(collectionName)
                 );
             }
-        }
+        };
 
         // --- 5. Page Switching Logic ---
         function showPage(pageId) {
@@ -3386,12 +3393,15 @@
                 titleElement.innerText = customTitle || 'All Outfits';
             }
 
-            // Show only products belonging to the selected banner collection.
+            // Match against each product's collections array (the source of truth).
+            const selectedCollection = String(categoryName || 'all').trim().toLowerCase();
+            const showAll = selectedCollection === 'all';
             cards.forEach(card => {
-                const productCollection = (card.dataset.collection || '').toLowerCase().split(',').map(x => x.trim());
-                const selectedCollection = (categoryName || 'all').toLowerCase();
-                const showAll = selectedCollection === 'all';
-                card.classList.toggle('hidden', !showAll && !productCollection.includes(selectedCollection));
+                const productKey = card.getAttribute('onclick')?.match(/openDressModal\('([^']+)'\)/)?.[1];
+                const product = productKey ? clothingDatabase[productKey] : null;
+                const collections = (product?.collections || (card.dataset.collection || '').split(','))
+                    .map(name => String(name).trim().toLowerCase());
+                card.classList.toggle('hidden', !showAll && !collections.includes(selectedCollection));
             });
         }
 
