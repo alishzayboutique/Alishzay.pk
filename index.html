@@ -1205,6 +1205,15 @@
             border: 1px solid #D4AF37;
         }
 
+        .color-swatch {
+            width: 32px; height: 32px; border-radius: 50%;
+            border: 1px solid #E6DFD3; cursor: pointer;
+            box-shadow: inset 0 0 0 2px #FDFBF7;
+            transition: transform .2s ease;
+        }
+        .color-swatch:hover { transform: scale(1.08); }
+        .color-swatch.active { outline: 2px solid #4E2A45; outline-offset: 2px; }
+
         </style>
 
 </head>
@@ -1549,6 +1558,11 @@
                     <span id="modal-collection-tag" class="text-[10px] text-[#D4AF37] font-semibold tracking-widest uppercase block mb-1"></span>
                     <h2 id="modal-title" class="font-serif text-2xl lg:text-3xl font-light text-[#4E2A45] tracking-wide mb-4"></h2>
                     
+                    <div id="color-section" class="mb-6 hidden">
+                        <h4 class="text-[11px] tracking-widest uppercase text-[#4E2A45] font-semibold mb-3">Colour: <span id="selected-color-name" class="font-light normal-case tracking-normal text-[#704264]"></span></h4>
+                        <div class="flex flex-wrap gap-2.5" id="color-selector-container"></div>
+                    </div>
+
                     <!-- Integrated Size Header Section -->
                     <div class="mb-6">
                         <div class="flex justify-between items-center mb-3">
@@ -2251,6 +2265,62 @@
         let currentSelectedSize = "";
         let currentSelectedQuantity = 1;
         let globalActiveProductKey = "";
+        let currentSelectedColor = "";
+
+        function setupColorOptions(product) {
+            const section = document.getElementById('color-section');
+            const box = document.getElementById('color-selector-container');
+            document.getElementById('selected-color-name').textContent = '';
+            box.innerHTML = '';
+            if (!product.colors || !product.colors.length) { section.classList.add('hidden'); return; }
+            section.classList.remove('hidden');
+            product.colors.forEach(color => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.title = color.name;
+                btn.dataset.color = color.name;
+                btn.className = 'color-swatch';
+                btn.style.background = color.hex;
+                btn.onclick = () => selectProductColor(color.name);
+                box.appendChild(btn);
+            });
+        }
+
+        function selectProductColor(colorName) {
+            const product = clothingDatabase[globalActiveProductKey];
+            const color = (product.colors || []).find(c => c.name === colorName);
+            if (!color) return;
+            currentSelectedColor = colorName;
+            document.getElementById('selected-color-name').textContent = colorName;
+            document.querySelectorAll('.color-swatch').forEach(b => b.classList.toggle('active', b.dataset.color === colorName));
+            renderModalImages(color.angles || product.angles);
+        }
+
+        function renderModalImages(angles) {
+            if (!Array.isArray(angles) || !angles.length) return;
+            const activeImg = document.getElementById('modal-active-img');
+            activeImg.src = angles[0];
+            const thumbsGrid = document.getElementById('modal-thumbs-grid');
+            thumbsGrid.innerHTML = "";
+            angles.forEach(imgUrl => {
+                const thumbBtn = document.createElement('button');
+                thumbBtn.type = 'button';
+                thumbBtn.className = "aspect-square rounded-md overflow-hidden border border-[#E6DFD3] hover:border-[#D4AF37] focus:outline-none transition-all";
+                thumbBtn.innerHTML = `<img src="${imgUrl}" class="w-full h-full object-cover">`;
+                thumbBtn.onclick = function() { activeImg.src = imgUrl; };
+                thumbsGrid.appendChild(thumbBtn);
+            });
+        }
+
+        function needsColor(product) {
+            return !!(product.colors && product.colors.length && !currentSelectedColor);
+        }
+
+        function selectedColorImage(product) {
+            const c = (product.colors || []).find(x => x.name === currentSelectedColor);
+            return (c && c.angles && c.angles[0]) || product.angles[0];
+        }
+
 
         // --- 1. Collection Interactive Inventory Data Objects ---
         // ==================== MANUAL COLLECTION CONTROL ====================
@@ -2352,6 +2422,83 @@
                 },
                 angles: ["dress6zincfront.jpeg", "dress6zincback.jpeg", "dress6zinccollage.jpeg"]
             },
+        dress7: {
+                title: "Farshi Shalwar and Shirt with Shawl - 07",
+                collections: ["New Arrival", "Winter Collection"],
+                oldPrice: "PKR 6,500",
+                price: "PKR 4,500",
+                discount: 31,
+                description: "A graceful winter outfit crafted from comfortable fabric with a refined design, perfect for everyday elegance and seasonal gatherings.",
+                specifications: {
+                    shirt: { colour: "Golden Brown", fabric: "Raw Silk" },
+                    trouser: { colour: "Golden Brown", fabric: "Raw Silk" }
+                    shawl: { colour: "Multiple Colors", }
+                },
+                angles: [
+                    "dress7goldenbrown-blackishgrey.jpeg",
+                    "dress7goldenbrown-chocolate.jpeg",
+                    "dress7goldenbrown-darkblue.jpeg",
+                    "dress7goldenbrown-magenta.jpeg",
+                    "dress7goldenbrown-zinc.jpeg",
+                ],
+                colors: [
+                    {
+                        name: "Blackish Grey",
+                        hex: "#5B5C61",
+                        angles: ["dress7goldenbrown-blackishgrey.jpeg"]
+                    },
+                    {
+                        name: "Chocolate",
+                        hex: "#D2691E",
+                        angles: ["dress7goldenbrown-chocolate.jpeg"]
+                    },
+                    {
+                        name: "Dark Blue",
+                        hex: "#00008B",
+                        angles: ["dress7goldenbrown-darkblue.jpeg"]
+                    }
+                    {
+                        name: "Magenta",
+                        hex: "#FF00FF",
+                        angles: ["dress7goldenbrown-magenta.jpeg"]
+                    }
+                    {
+                        name: "Zinc",
+                        hex: "#92898A",
+                        angles: ["dress7goldenbrown-zinc.jpeg"]
+                    }
+                ]
+            },
+            dress8: {
+                title: "Embroided Floral Co-ord Set - 08",
+                collections: ["New Arrival", "Cord-Set"],
+                oldPrice: "PKR 5,500",
+                price: "PKR 3,500",
+                discount: 36,
+                description: "A stylish coordinated set designed for effortless comfort and modern everyday wear.",
+                specifications: {
+                    shirt: { colour: "Multiple Colors", fabric: "Linen" },
+                    trouser: { colour: "Multiple Colors", fabric: "Linen" }
+                },
+                angles: [
+                    "dress8ashwhitefront.jpeg",
+                    "dress8ashwhiteback.jpeg"
+                    "dress8sunflowerfront.jpeg
+                    "dress8sunflowerback.jpeg
+                ],
+                colors: [
+                    {
+                        name: "Ash White",
+                        hex: "#E9E4D4",
+                        angles: ["dress8ashwhitefront.jpeg", "dress8ashwhiteback.jpeg"]
+                    },
+                    {
+                        name: "Sunflower",
+                        hex: "#FFDA03",
+                        angles: ["dress8sunflowerfront.jpeg", "dress8sunflowerback.jpeg"]
+                    }
+                ]
+            },
         };
 
         function renderProducts() {
@@ -2449,6 +2596,8 @@
             if (!product) return;
 
             globalActiveProductKey = productKey;
+            currentSelectedColor = "";
+            setupColorOptions(product);
             currentSelectedSize = "";
             currentSelectedQuantity = 1;
             renderQuickViewQuantity();
@@ -2501,19 +2650,7 @@
                 specsBox.innerHTML = sections;
             }
             
-            const activeImg = document.getElementById('modal-active-img');
-            activeImg.src = product.angles[0];
-
-            const thumbsGrid = document.getElementById('modal-thumbs-grid');
-            thumbsGrid.innerHTML = ""; 
-            
-            product.angles.forEach((imgUrl) => {
-                const thumbBtn = document.createElement('button');
-                thumbBtn.className = "aspect-square rounded-md overflow-hidden border border-[#E6DFD3] hover:border-[#D4AF37] focus:outline-none transition-all";
-                thumbBtn.innerHTML = `<img src="${imgUrl}" class="w-full h-full object-cover">`;
-                thumbBtn.onclick = function() { activeImg.src = imgUrl; };
-                thumbsGrid.appendChild(thumbBtn);
-            });
+            renderModalImages(product.angles);
 
             document.querySelectorAll('[id="dress-modal"]')[0].classList.remove('hidden');
             document.body.style.overflow = "hidden"; 
@@ -2615,9 +2752,13 @@
                 showCartToast('Please select a size first');
                 return;
             }
+            if (needsColor(product)) {
+                showCartToast('Please select a colour first');
+                return;
+            }
 
             const selectedQuantity = Math.max(1, currentSelectedQuantity || 1);
-            const existing = shoppingCart.find(item => item.key === productKey && item.size === currentSelectedSize);
+            const existing = shoppingCart.find(item => item.key === productKey && item.size === currentSelectedSize && (item.color || '') === currentSelectedColor);
             if (existing) {
                 existing.quantity += selectedQuantity;
             } else {
@@ -2625,15 +2766,16 @@
                     key: productKey,
                     title: product.title,
                     price: product.price,
-                    image: product.angles[0],
+                    image: selectedColorImage(product),
                     size: currentSelectedSize,
+                    color: currentSelectedColor,
                     quantity: selectedQuantity
                 });
             }
 
             localStorage.setItem('alishzayCart', JSON.stringify(shoppingCart));
             updateCartCount();
-            showCartToast(`${product.title} — Size ${currentSelectedSize} — Qty ${selectedQuantity} added to cart`);
+            showCartToast(`${product.title} — Size ${currentSelectedSize}${currentSelectedColor ? ' — ' + currentSelectedColor : ''} — Qty ${selectedQuantity} added to cart`);
         }
 
         function buyNow(productKey) {
@@ -2644,19 +2786,20 @@
                 showCartToast('Please select a size first');
                 return;
             }
+            if (needsColor(product)) {
+                showCartToast('Please select a colour first');
+                return;
+            }
 
-            // Buy Now goes directly to the same full checkout page, with this
-            // product and the selected size already loaded. It does not add the
-            // item to the customer's existing cart.
             const item = {
                 key: productKey,
                 title: product.title,
                 price: product.price,
-                image: product.angles[0],
+                image: selectedColorImage(product),
                 size: currentSelectedSize,
+                color: currentSelectedColor,
                 quantity: Math.max(1, currentSelectedQuantity || 1)
             };
-            // Close Quick View first so the customer clearly sees the checkout page.
             closeDressModal();
             openCheckout('buyNow', [item]);
         }
@@ -2703,7 +2846,7 @@
                     <div class="flex-1">
                         <h3 class="text-[11px] uppercase tracking-wide text-[#4E2A45] font-medium">${item.title}</h3>
                         <p class="font-serif text-sm text-[#704264] mt-1">${item.price}</p>
-                        <p class="text-[10px] uppercase tracking-wider text-[#4E2A45] mt-1">Size: ${item.size || 'Not selected'}</p>
+                        <p class="text-[10px] uppercase tracking-wider text-[#4E2A45] mt-1">Size: ${item.size || 'Not selected'}${item.color ? ' • Colour: ' + escapeHtml(item.color) : ''}</p>
                         <div class="flex items-center gap-3 mt-3">
                             <button onclick="changeCartQuantity(${index}, -1)" class="w-6 h-6 border border-[#D4AF37] text-[#4E2A45]">−</button>
                             <span class="text-xs">${item.quantity}</span>
@@ -2826,7 +2969,7 @@
                         </div>
                         <div class="flex-1 min-w-0">
                             <h3 class="co-item-title">${escapeHtml(item.title)}</h3>
-                            <p class="co-item-meta">Size: ${escapeHtml(item.size || 'Not selected')} &nbsp;•&nbsp; Quantity: ${qty}</p>
+                            <p class="co-item-meta">Size: ${escapeHtml(item.size || 'Not selected')}${item.color ? ' &nbsp;•&nbsp; Colour: ' + escapeHtml(item.color) : ''} &nbsp;•&nbsp; Quantity: ${qty}</p>
                         </div>
                         <div class="co-item-price">${formatPKR(lineTotal)}</div>
                     </div>`;
@@ -2915,7 +3058,7 @@
             checkoutState.items.forEach((item, index) => {
                 const qty = item.quantity || 1;
                 lines.push(`${index + 1}. ${item.title}`);
-                lines.push(`    Size: ${item.size} | Qty: ${qty} | ${formatPKR(parsePrice(item.price) * qty)}`);
+                lines.push(`    Size: ${item.size}${item.color ? ' | Colour: ' + item.color : ''} | Qty: ${qty} | ${formatPKR(parsePrice(item.price) * qty)}`);
             });
             lines.push('');
             lines.push(`Subtotal: ${formatPKR(totals.subtotal)}`);
